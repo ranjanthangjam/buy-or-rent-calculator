@@ -50,7 +50,43 @@
 .entry-intro h1 { margin: 10px 0 9px; color: #172321; font-size: clamp(30px, 4vw, 43px); line-height: 1.12; letter-spacing: -1.8px; font-weight: 700; }
 .entry-intro h1 span { color: #047857; }
 .entry-intro p { max-width: 600px; margin: 0 auto; color: #74817c; font-size: 14px; line-height: 1.65; }
-.entry-card { max-width: 780px; margin: 0 auto 38px; padding: 28px 32px 24px; border: 1px solid #e4ebe7; border-radius: 17px; background: #fff; box-shadow: 0 8px 30px rgba(19,45,35,.045); }
+.entry-card { max-width: 1040px; margin: 0 auto 38px; padding: 24px; border: 1px solid #e4ebe7; border-radius: 17px; background: #fff; box-shadow: 0 8px 30px rgba(19,45,35,.045); }
+.baseline-card { padding: 18px 20px 19px; border: 1px solid #e5ece8; border-radius: 12px; background: #f8fbf9; }
+.baseline-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 17px; }
+.baseline-heading h2 { margin: 5px 0 0; color: #1b332a; font-size: 17px; letter-spacing: -.35px; }
+.baseline-heading .eyebrow { font-size: 9px; }
+.baseline-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 16px; margin-top: 16px; }
+.option-input-card { min-width: 0; display: flex; flex-direction: column; padding: 22px; border: 1px solid #e5ece8; border-radius: 13px; background: #fff; }
+.buying-input-card { border-top: 3px solid #047857; }
+.renting-input-card { border-top: 3px solid #8bbba5; }
+.option-heading { margin-bottom: 21px; }
+.option-index { display: inline-flex; align-items: center; padding: 5px 7px; border-radius: 5px; color: #047857; background: #eaf6f0; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.option-heading h2 { margin: 10px 0 4px; color: #1b332a; font-size: 19px; letter-spacing: -.45px; }
+.option-heading p { margin: 0; color: #84918b; font-size: 10px; line-height: 1.5; }
+.option-primary-fields { display: flex; min-height: 165px; flex-direction: column; gap: 20px; }
+.option-primary-fields .currency-fields { grid-template-columns: 1fr; }
+.option-primary-fields .field-heading label { font-size: 11px; }
+.loan-snapshot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 16px; }
+.loan-snapshot > div { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid #e8efeb; border-radius: 8px; background: #f8fbf9; }
+.loan-snapshot span { color: #829089; font-size: 9px; }
+.loan-snapshot strong { overflow-wrap: anywhere; color: #204436; font-size: 13px; }
+.option-disclosure { margin-top: auto; }
+.option-disclosure summary { min-height: 58px; }
+.option-assumptions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 15px; padding: 10px 0 6px; }
+.formula-breakdown { margin-top: 16px; overflow: hidden; border: 1px solid #e0eae4; border-radius: 12px; background: #fff; }
+.formula-breakdown > summary { min-height: 68px; display: flex; align-items: center; gap: 11px; padding: 0 16px; list-style: none; cursor: pointer; }
+.formula-breakdown > summary::-webkit-details-marker { display: none; }
+.formula-breakdown[open] > summary { border-bottom: 1px solid #e9efeb; }
+.formula-breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.formula-option { min-width: 0; padding: 18px 20px 12px; }
+.formula-option + .formula-option { border-left: 1px solid #e9efeb; }
+.formula-option h3 { margin: 0 0 10px; color: #214336; font-size: 12px; }
+.formula-line { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef2ef; }
+.formula-line > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.formula-line strong { color: #506159; font-size: 9px; }
+.formula-line small { color: #98a39e; font-size: 8px; line-height: 1.4; }
+.formula-line > span { flex: 0 0 auto; color: #1f4134; font-size: 9px; font-weight: 700; text-align: right; }
 .entry-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
 .entry-card-heading h2 { margin: 5px 0 3px; color: #1b332a; font-size: 21px; letter-spacing: -.5px; }
 .entry-card-heading p { margin: 0; color: #839089; font-size: 12px; }
@@ -183,7 +219,18 @@
   .entry-intro { margin: 34px auto 20px; }
   .entry-intro h1 { font-size: 32px; letter-spacing: -1.2px; }
   .entry-intro p { font-size: 12px; }
-  .entry-card { padding: 21px 17px 19px; border-radius: 14px; }
+  .entry-card { padding: 15px; border-radius: 14px; }
+  .baseline-card { padding: 16px 14px; }
+  .baseline-heading { align-items: flex-start; gap: 10px; }
+  .baseline-heading h2 { font-size: 16px; }
+  .baseline-fields { gap: 12px; }
+  .options-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+  .option-input-card { padding: 18px 16px; }
+  .option-primary-fields { min-height: unset; }
+  .option-assumptions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formula-breakdown-grid { grid-template-columns: 1fr; }
+  .formula-option + .formula-option { border-left: 0; border-top: 1px solid #e9efeb; }
+  .formula-option { padding: 16px; }
   .entry-card-heading { align-items: flex-start; margin-bottom: 19px; }
   .entry-card-heading h2 { font-size: 19px; }
   .sample-link { max-width: 112px; font-size: 10px; text-align: right; }
