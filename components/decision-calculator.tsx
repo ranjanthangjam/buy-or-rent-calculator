@@ -152,16 +152,19 @@ export function DecisionCalculator() {
   const [propertyPriceText, setPropertyPriceText] = useState('')
   const [monthlyRentText, setMonthlyRentText] = useState('')
   const [hasCompared, setHasCompared] = useState(false)
+  const [comparedValues, setComparedValues] = useState<Values | null>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
-  const result = useMemo(() => calculate(values), [values])
+  const liveResult = useMemo(() => calculate(values), [values])
+  const resultValues = comparedValues ?? values
+  const result = useMemo(() => calculate(resultValues), [resultValues])
   const buyWins = result.buyBenefit >= result.rentBenefit
   const gap = Math.abs(result.buyBenefit - result.rentBenefit)
   const canCompare = parseRupees(propertyPriceText) > 0 && parseRupees(monthlyRentText) > 0
   const update = (key: keyof Values, value: number) => setValues((current) => ({ ...current, [key]: value }))
 
   useEffect(() => {
-    if (hasCompared) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [hasCompared])
+    if (comparedValues) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [comparedValues])
 
   const updateRupeeInput = (kind: 'propertyCost' | 'rent', raw: string) => {
     const digits = raw.replace(/\D/g, '')
@@ -179,7 +182,9 @@ export function DecisionCalculator() {
   const compare = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!canCompare) return
-    setValues((current) => ({ ...current, propertyCost: parseRupees(propertyPriceText), rent: parseRupees(monthlyRentText) }))
+    const nextValues = { ...values, propertyCost: parseRupees(propertyPriceText), rent: parseRupees(monthlyRentText) }
+    setValues(nextValues)
+    setComparedValues(nextValues)
     setHasCompared(true)
   }
 
@@ -187,6 +192,7 @@ export function DecisionCalculator() {
     setValues(defaults)
     setPropertyPriceText('')
     setMonthlyRentText('')
+    setComparedValues(null)
     setHasCompared(false)
   }
 
@@ -213,9 +219,9 @@ export function DecisionCalculator() {
               <div className="option-heading"><span className="option-index">OPTION A</span><h2 id="buying-title">Buying a Property</h2><p>Purchase a home and build equity over time.</p></div>
               <div className="option-primary-fields">
                 {inputCurrency('propertyCost', 'property-price', 'Property price', '52,00,000', 'Enter the purchase price in rupees.', propertyPriceText)}
-                <SliderField field={{ key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' }} value={values.downpayment} onChange={(next) => update('downpayment', next)} valueBadge={`${values.downpayment}% = ${compactMoney(result.downpaymentAmount)}`} />
+                <SliderField field={{ key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' }} value={values.downpayment} onChange={(next) => update('downpayment', next)} valueBadge={`${values.downpayment}% = ${compactMoney(liveResult.downpaymentAmount)}`} />
               </div>
-              <div className="loan-snapshot" aria-live="polite"><div><span>Downpayment amount</span><strong>{money.format(result.downpaymentAmount)}</strong></div><div><span>Loan amount</span><strong>{money.format(result.loanAmount)}</strong></div></div>
+              <div className="loan-snapshot" aria-live="polite"><div><span>Downpayment amount</span><strong>{money.format(liveResult.downpaymentAmount)}</strong></div><div><span>Loan amount</span><strong>{money.format(liveResult.loanAmount)}</strong></div></div>
               <details className="assumptions-disclosure option-disclosure">
                 <summary><span className="summary-icon"><ChevronDown size={16} /></span><span className="summary-copy"><strong>Buying Assumptions</strong><small>Loan and property growth estimates</small></span><span className="summary-state">Optional</span></summary>
                 <div className="assumptions-content"><div className="option-assumptions-grid">{buyingFields.map((field) => <SliderField key={field.key} field={field} value={values[field.key]} onChange={(next) => update(field.key, next)} />)}</div></div>
@@ -232,17 +238,17 @@ export function DecisionCalculator() {
               </details>
             </section>
           </div>
-          <button className="compare-button" type="submit" disabled={!canCompare}>See Which Makes More Sense <ArrowUpRight size={17} /></button>
+          <button className="compare-button" type="submit" disabled={!canCompare}>{hasCompared ? 'Update Verdict' : 'See Which Makes More Sense'} <ArrowUpRight size={17} /></button>
           {!canCompare && <p className="cta-hint">Enter both the property price and monthly rent to compare.</p>}
         </form>
 
         {hasCompared && <div className="results-view" ref={resultsRef}>
           <section className={`verdict ${buyWins ? 'verdict-buy' : 'verdict-rent'}`} aria-live="polite">
-            <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {values.horizon}-YEAR OUTLOOK</span><h2>{buyWins ? 'Option A: Buying' : 'Option B: Renting'} comes out ahead.</h2><p>After {values.horizon} years, your projected net wealth advantage is</p><strong className="verdict-gap">{money.format(gap)}</strong><span className="verdict-gap-compact">≈ {compactMoney(gap)} more by {buyWins ? 'buying' : 'renting'}</span></div>
+            <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {resultValues.horizon}-YEAR OUTLOOK</span><h2>{buyWins ? 'Option A: Buying' : 'Option B: Renting'} comes out ahead.</h2><p>After {resultValues.horizon} years, your projected net wealth advantage is</p><strong className="verdict-gap">{money.format(gap)}</strong><span className="verdict-gap-compact">≈ {compactMoney(gap)} more by {buyWins ? 'buying' : 'renting'}</span></div>
             <div className="verdict-mark"><div className="verdict-icon">{buyWins ? <Home size={26} /> : <IndianRupee size={26} />}</div><span>VERDICT</span><strong>{buyWins ? 'BUY' : 'RENT'}</strong></div>
             <div className="verdict-decoration" aria-hidden="true" />
           </section>
-          <div className="section-intro"><div><span className="eyebrow green-eyebrow">THE BIG PICTURE</span><h2>Two paths. One clearer choice.</h2><p>Change any number above to update this comparison.</p></div><button className="reset-button" type="button" onClick={reset}><RotateCcw size={15} /> Start over</button></div>
+          <div className="section-intro"><div><span className="eyebrow green-eyebrow">THE BIG PICTURE</span><h2>Two paths. One clearer choice.</h2><p>Adjust the inputs, then select Update Verdict to refresh the comparison.</p></div><button className="reset-button" type="button" onClick={reset}><RotateCcw size={15} /> Start over</button></div>
           <section className="results-column" aria-label="Financial comparison">
             <div className="compare-cards">
               <article className={`result-card rent-card${!buyWins ? ' winner-card' : ''}`}>
@@ -260,27 +266,27 @@ export function DecisionCalculator() {
                 <div className="monthly-pill"><span>Monthly maintenance</span><strong>{money.format(result.monthlyMaintenance)}</strong></div>
               </article>
             </div>
-            <div className={`insight-strip ${buyWins ? 'insight-buy' : 'insight-rent'}`}><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} net wealth difference</strong><span>Estimated advantage for {buyWins ? 'Option A · Buying' : 'Option B · Renting'} after {values.horizon} years.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
+            <div className={`insight-strip ${buyWins ? 'insight-buy' : 'insight-rent'}`}><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} net wealth difference</strong><span>Estimated advantage for {buyWins ? 'Option A · Buying' : 'Option B · Renting'} after {resultValues.horizon} years.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
             <details className="formula-breakdown">
               <summary><span className="summary-icon"><ChevronDown size={16} /></span><span className="summary-copy"><strong>Side-by-side formula breakdown</strong><small>See how each option&apos;s net benefit is calculated</small></span></summary>
               <div className="formula-breakdown-grid">
                 <section className="formula-option" aria-labelledby="buy-formula-title"><h3 id="buy-formula-title">Option A · Buying</h3>
-                  <FormulaLine label="Downpayment" formula={`${money.format(values.propertyCost)} × ${percentage(values.downpayment)}`} value={money.format(result.downpaymentAmount)} />
+                  <FormulaLine label="Downpayment" formula={`${money.format(resultValues.propertyCost)} × ${percentage(resultValues.downpayment)}`} value={money.format(result.downpaymentAmount)} />
                   <FormulaLine label="Loan amount" formula="Property price − downpayment" value={money.format(result.loanAmount)} />
-                  <FormulaLine label="Effective loan rate" formula={`${percentage(values.loanRate)} × (1 − ${percentage(values.tax)})`} value={percentage(result.effectiveLoanRate * 100)} />
+                  <FormulaLine label="Effective loan rate" formula={`${percentage(resultValues.loanRate)} × (1 − ${percentage(resultValues.tax)})`} value={percentage(result.effectiveLoanRate * 100)} />
                   <FormulaLine label="Gross / effective monthly EMI" formula="PMT(monthly rate, years × 12, −loan)" value={`${money.format(result.grossEmi)} / ${money.format(result.effectiveEmi)}`} />
                   <FormulaLine label="Total net interest" formula="Effective EMI × months − loan amount" value={money.format(result.netInterest)} />
-                  <FormulaLine label="Total maintenance" formula={`FV(5% / 12, ${values.horizon} × 12, −initial monthly maintenance)`} value={money.format(result.totalMaintenance)} />
+                  <FormulaLine label="Total maintenance" formula={`FV(5% / 12, ${resultValues.horizon} × 12, −initial monthly maintenance)`} value={money.format(result.totalMaintenance)} />
                   <FormulaLine label="Total buying cost" formula="Property price + net interest + maintenance" value={money.format(result.totalBuyCost)} />
-                  <FormulaLine label="Future property value" formula={`Property price × (1 + ${percentage(values.appreciation)})^${values.horizon}`} value={money.format(result.futurePropertyValue)} />
+                  <FormulaLine label="Future property value" formula={`Property price × (1 + ${percentage(resultValues.appreciation)})^${resultValues.horizon}`} value={money.format(result.futurePropertyValue)} />
                   <FormulaLine label="Net benefit · Buying" formula="Future property value − total buying cost" value={money.format(result.buyBenefit)} />
                 </section>
                 <section className="formula-option" aria-labelledby="rent-formula-title"><h3 id="rent-formula-title">Option B · Renting Instead</h3>
-                  <FormulaLine label="Effective monthly rent" formula={`${money.format(values.rent)} × (1 − ${percentage(values.tax)})`} value={money.format(result.effectiveRent)} />
-                  <FormulaLine label="Total rent paid" formula={`FV(${percentage(values.rentGrowth)} / year, ${values.horizon} years, −effective annual rent)`} value={money.format(result.totalRent)} />
-                  <FormulaLine label="Downpayment invested" formula={`FV(${percentage(values.returnRate)} / 12, ${values.horizon} × 12, 0, −downpayment)`} value={money.format(result.downpaymentFuture)} />
+                  <FormulaLine label="Effective monthly rent" formula={`${money.format(resultValues.rent)} × (1 − ${percentage(resultValues.tax)})`} value={money.format(result.effectiveRent)} />
+                  <FormulaLine label="Total rent paid" formula={`FV(${percentage(resultValues.rentGrowth)} / year, ${resultValues.horizon} years, −effective annual rent)`} value={money.format(result.totalRent)} />
+                  <FormulaLine label="Downpayment invested" formula={`FV(${percentage(resultValues.returnRate)} / 12, ${resultValues.horizon} × 12, 0, −downpayment)`} value={money.format(result.downpaymentFuture)} />
                   <FormulaLine label="Monthly EMI savings" formula="Effective EMI − effective monthly rent" value={money.format(result.monthlyEmiSavings)} />
-                  <FormulaLine label="Monthly savings invested" formula={`FV(${percentage(values.returnRate)} / 12, ${values.horizon} × 12, −monthly EMI savings)`} value={money.format(result.monthlySavingsFuture)} />
+                  <FormulaLine label="Monthly savings invested" formula={`FV(${percentage(resultValues.returnRate)} / 12, ${resultValues.horizon} × 12, −monthly EMI savings)`} value={money.format(result.monthlySavingsFuture)} />
                   <FormulaLine label="Net benefit · Renting" formula="Downpayment future value + savings future value − total rent" value={money.format(result.rentBenefit)} />
                 </section>
               </div>
