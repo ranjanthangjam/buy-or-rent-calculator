@@ -194,8 +194,7 @@
 .results-column { min-width: 0; }
 .compare-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .result-card { min-width: 0; padding: 19px 18px 15px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; transition: border-color .2s ease, box-shadow .2s ease; }
-.result-card.winner-card { border-color: #BFDBFE; box-shadow: 0 6px 20px rgba(37,99,235,.07); }
-.rent-card.winner-card { border-color: #99F6E4; box-shadow: 0 6px 20px rgba(13,148,136,.07); }
+.result-card.winner-card { border: 3px solid #059669; box-shadow: 0 6px 20px rgba(5,150,105,.14); }
 .result-card-top { height: 25px; display: flex; align-items: center; gap: 8px; }
 .option-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; }
 .rent-icon { color: #0D9488; background: #F0FDFA; }
@@ -208,8 +207,8 @@
 .result-card h3 { margin: 15px 0 4px; font-size: 16px; letter-spacing: -.3px; }
 .result-description { min-height: 30px; margin: 0; color: #829089; font-size: 10px; line-height: 1.45; }
 .net-value { display: flex; flex-direction: column; gap: 4px; margin: 15px 0 14px; padding: 12px; border-radius: 10px; background: #F8FAFC; }
-.buy-card.winner-card .net-value { background: #EFF6FF; }
-.rent-card.winner-card .net-value { background: #F0FDFA; }
+.buy-card.winner-card .net-value, .rent-card.winner-card .net-value { background: #ECFDF5; }
+.result-card.winner-card .winner-label { color: #047857; background: #D1FAE5; }
 .net-value span { color: #475569; font-size: 12px; }
 .net-value strong { overflow-wrap: anywhere; color: #0F172A; font-size: clamp(20px, 2vw, 26px); line-height: 1.2; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
 .net-value small { color: #64748B; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
