@@ -35,6 +35,8 @@
   --option-a-border: #BFDBFE;
   --option-b: #0D9488;
   --option-b-tint: #F0FDFA;
+  --chart-1: var(--option-a);
+  --chart-2: var(--option-b);
   --radius: 0.75rem;
 }
 
@@ -62,6 +64,16 @@
 .baseline-heading h2 { margin: 5px 0 0; color: #1b332a; font-size: 17px; letter-spacing: -.35px; }
 .baseline-heading .eyebrow { font-size: 9px; }
 .baseline-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.tax-regime-control { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.tax-regime-control legend { margin-bottom: 8px; color: #475569; font-size: 12px; font-weight: 650; }
+.tax-regime-options { display: grid; width: min(100%, 560px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; }
+.tax-regime-option { min-width: 0; display: flex; cursor: pointer; }
+.tax-regime-option > span { width: 100%; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 7px 10px; border: 1px solid transparent; border-radius: 7px; color: #475569; font-size: 12px; font-weight: 650; line-height: 1.25; transition: color .18s ease, background .18s ease, border-color .18s ease; }
+.tax-regime-option > span small { color: #64748B; font-size: 10px; font-weight: 450; }
+.tax-regime-option input:checked + span { border-color: #BFDBFE; color: #2563EB; background: #EFF6FF; }
+.tax-regime-option input:checked + span small { color: #1D4ED8; }
+.tax-regime-option input:focus-visible + span { outline: 2px solid #2563EB; outline-offset: 2px; }
+.tax-regime-control > p { margin: 7px 0 0; color: #64748B; font-size: 11px; line-height: 1.45; }
 .options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 20px; margin-top: 16px; }
 .option-input-card { min-width: 0; container-name: option-card; container-type: inline-size; display: flex; flex-direction: column; padding: 28px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
 .buying-input-card { border-top: 3px solid #2563EB; }
@@ -231,6 +243,17 @@
 .insight-rent { border-color: #99F6E4; background: #F0FDFA; }
 .insight-rent .insight-icon { color: #0D9488; background: #CCFBF1; }
 .insight-rent .insight-verdict { color: #0D9488; background: #CCFBF1; }
+.trajectory-card { margin-top: 18px; padding: 20px 20px 14px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
+.trajectory-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.trajectory-heading h3 { margin: 5px 0 4px; color: #0F172A; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+.trajectory-heading > div > p { margin: 0; color: #64748B; font-size: 12px; line-height: 1.5; }
+.crossover-badge { min-width: 172px; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 9px 12px; border: 1px solid #BFDBFE; border-radius: 9px; color: #1D4ED8; background: #EFF6FF; }
+.crossover-badge > span { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.crossover-badge > strong { font-size: 11px; line-height: 1.4; }
+.crossover-rent { border-color: #99F6E4; color: #0D9488; background: #F0FDFA; }
+.trajectory-chart { width: 100%; height: 300px; aspect-ratio: auto; }
+.trajectory-chart .recharts-cartesian-axis-tick text { fill: #64748B; font-size: 10px; }
+.trajectory-chart .recharts-cartesian-grid-horizontal line { stroke: #E2E8F0; }
 .disclaimer { margin: 12px 2px; color: #929d97; font-size: 9px; line-height: 1.6; }
 .footer { display: flex; flex-direction: column; gap: 10px; margin: 30px 0 20px; padding-top: 14px; border-top: 1px solid #e7ece9; color: #89958f; font-size: 10px; }
 .footer-credit { margin: 0; color: #64748b; font-size: 10px; line-height: 1.6; }
@@ -260,6 +283,10 @@
   .baseline-heading { align-items: flex-start; gap: 10px; }
   .baseline-heading h2 { font-size: 16px; }
   .baseline-fields { grid-template-columns: 1fr; gap: 12px; }
+  .tax-regime-control { margin-top: 15px; }
+  .tax-regime-options { width: 100%; }
+  .tax-regime-option > span { padding: 7px; font-size: 10px; }
+  .tax-regime-option > span small { font-size: 9px; }
   .options-grid { grid-template-columns: 1fr; gap: 20px; margin-top: 12px; }
   .option-input-card { padding: 24px; }
   .option-disclosure { margin-top: 16px; }
@@ -292,6 +319,12 @@
   .reset-button { padding: 8px; font-size: 0; }
   .reset-button svg { width: 15px; height: 15px; }
   .compare-cards { gap: 9px; }
+  .trajectory-card { padding: 16px 11px 10px; }
+  .trajectory-heading { flex-direction: column; gap: 10px; }
+  .trajectory-heading h3 { font-size: 16px; }
+  .crossover-badge { min-width: 0; width: 100%; }
+  .trajectory-chart { height: 260px; }
+  .trajectory-chart .recharts-cartesian-axis-tick text { font-size: 8px; }
   .result-card { padding: 14px 12px 12px; border-radius: 12px; }
   .option-tag { font-size: 7px; letter-spacing: .06em; }
   .winner-label { padding: 4px 5px; font-size: 7px; }
