@@ -11,6 +11,7 @@ type FieldConfig = {
   step: number
   unit?: string
   currency?: boolean
+  note?: string
 }
 
 type Values = {
