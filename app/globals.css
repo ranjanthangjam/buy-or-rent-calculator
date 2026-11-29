@@ -63,7 +63,7 @@
 .baseline-heading .eyebrow { font-size: 9px; }
 .baseline-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 20px; margin-top: 16px; }
-.option-input-card { min-width: 0; display: flex; flex-direction: column; padding: 28px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
+.option-input-card { min-width: 0; container-name: option-card; container-type: inline-size; display: flex; flex-direction: column; padding: 28px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
 .buying-input-card { border-top: 3px solid #2563EB; }
 .renting-input-card { border-top: 3px solid #0D9488; }
 .option-heading { margin-bottom: 21px; }
@@ -122,10 +122,10 @@
 .summary-icon { width: 30px; height: 30px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #EFF6FF; color: #2563EB; transition: transform .18s ease; }
 .renting-input-card .summary-icon { background: #F0FDFA; color: #0D9488; }
 .assumptions-disclosure[open] .summary-icon { transform: rotate(180deg); }
-.summary-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.summary-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
 .summary-copy strong { color: #0F172A; font-size: 13px; font-weight: 600; }
 .summary-copy small { color: #64748B; font-size: 12px; }
-.summary-state { color: #64748B; font-size: 11px; }
+.summary-state { flex: 0 0 auto; color: #64748B; font-size: 11px; white-space: nowrap; }
 .assumptions-content { padding: 0 4px 12px; animation: reveal-content .2s ease both; }
 .assumptions-content .input-section { padding: 13px 0 12px; }
 .assumptions-content .input-section:first-child { border-top: 0; }
@@ -262,8 +262,8 @@
   .baseline-fields { grid-template-columns: 1fr; gap: 12px; }
   .options-grid { grid-template-columns: 1fr; gap: 20px; margin-top: 12px; }
   .option-input-card { padding: 24px; }
+  .option-disclosure { margin-top: 16px; }
   .option-primary-fields { min-height: unset; }
-  .option-assumptions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .formula-breakdown-grid { grid-template-columns: 1fr; }
   .formula-option + .formula-option { border-left: 0; border-top: 1px solid #e9efeb; }
   .formula-option { padding: 16px; }
@@ -324,7 +324,13 @@
   .option-primary-fields { flex-direction: column; }
   .option-primary-fields .field-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
   .option-primary-fields .field-controls { justify-content: flex-start; }
-  .option-assumptions-grid { grid-template-columns: 1fr; }
-  .option-assumptions-grid .field-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
+
+@container option-card (max-width: 560px) {
+  .option-assumptions-grid { grid-template-columns: 1fr; align-content: start; }
+}
+
+@container option-card (max-width: 380px) {
+  .option-assumptions-grid .field-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .option-assumptions-grid .field-controls { justify-content: flex-start; }
 }
