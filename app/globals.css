@@ -306,6 +306,9 @@
   .inputs-card { padding: 19px 16px; }
 }
 @media (max-width: 370px) {
+  .topbar { gap: 12px; }
+  .brand { flex: 0 0 auto; }
+  .byline { min-width: 0; max-width: 125px; text-align: right; line-height: 1.35; }
   .verdict { padding: 22px 16px; }
   .verdict h1, .verdict h2 { font-size: 24px; }
   .verdict-mark > span { font-size: 8px; }
@@ -313,4 +316,10 @@
   .result-description { min-height: unset; }
   .monthly-pill { align-items: center; flex-direction: row; }
   .fields-grid { grid-template-columns: 1fr; }
+  .option-primary-fields { flex-direction: column; }
+  .option-primary-fields .field-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .option-primary-fields .field-controls { justify-content: flex-start; }
+  .option-assumptions-grid { grid-template-columns: 1fr; }
+  .option-assumptions-grid .field-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .option-assumptions-grid .field-controls { justify-content: flex-start; }
 }
