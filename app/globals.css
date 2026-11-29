@@ -75,9 +75,9 @@
 .option-primary-fields .currency-fields { grid-template-columns: 1fr; }
 .option-primary-fields .field-heading label { font-size: 13px; }
 .loan-snapshot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 16px; }
-.loan-snapshot > div { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid #E2E8F0; border-radius: 8px; background: #F8FAFC; }
+.loan-snapshot > div { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid #E2E8F0; border-radius: 8px; background: #F8FAFC; }
 .loan-snapshot span { color: #475569; font-size: 11px; }
-.loan-snapshot strong { overflow-wrap: anywhere; color: #0F172A; font-size: 14px; font-variant-numeric: tabular-nums; }
+.loan-snapshot strong { min-width: 0; color: #0F172A; font-size: clamp(12px, 1vw, 14px); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .option-disclosure { margin-top: auto; padding: 0 12px; border: 1px dashed #CBD5E1; border-radius: 12px; transition: border-color .2s ease, background .2s ease; }
 .option-disclosure[open] { border-color: #E2E8F0; background: #F8FAFC; }
 .option-disclosure summary { min-height: 58px; }
@@ -331,6 +331,8 @@
 }
 
 @container option-card (max-width: 380px) {
+  .loan-snapshot { grid-template-columns: 1fr; gap: 8px; }
+  .loan-snapshot > div { padding: 12px; }
   .option-assumptions-grid .field-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .option-assumptions-grid .field-controls { justify-content: flex-start; }
 }
