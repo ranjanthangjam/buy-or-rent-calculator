@@ -227,7 +227,12 @@
 .insight-rent .insight-icon { color: #1E40AF; background: #DBEAFE; }
 .insight-rent .insight-verdict { color: #1E40AF; background: #DBEAFE; }
 .disclaimer { margin: 12px 2px; color: #929d97; font-size: 9px; line-height: 1.6; }
-.footer { display: flex; justify-content: space-between; gap: 12px; margin: 30px 0 20px; padding-top: 14px; border-top: 1px solid #e7ece9; color: #89958f; font-size: 10px; }
+.footer { display: flex; flex-direction: column; gap: 10px; margin: 30px 0 20px; padding-top: 14px; border-top: 1px solid #e7ece9; color: #89958f; font-size: 10px; }
+.footer-credit { margin: 0; color: #64748b; font-size: 10px; line-height: 1.6; }
+.footer-credit a { color: #047857; font-weight: 600; text-decoration: underline; text-decoration-color: #a7f3d0; text-underline-offset: 2px; }
+.footer-credit a:hover { text-decoration-color: currentColor; }
+.footer-credit a:focus-visible { border-radius: 2px; outline: 2px solid #047857; outline-offset: 3px; }
+.footer-meta { display: flex; justify-content: space-between; gap: 12px; }
 .footer strong { color: #4b5c54; font-weight: 650; }
 .footer-dot { margin-left: 4px; color: #047857; font-size: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

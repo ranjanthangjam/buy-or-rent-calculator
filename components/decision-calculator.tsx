@@ -288,7 +288,10 @@ export function DecisionCalculator() {
             <p className="disclaimer">Illustrative estimates only. Tax treatment, financing terms, and actual returns can vary. This calculator is for comparison and is not financial advice.</p>
           </section>
         </div>}
-        <footer className="footer"><span>Made by <strong>Ranjan Thangjam</strong></span><span>Plan with confidence <span className="footer-dot">●</span></span></footer>
+        <footer className="footer">
+          <p className="footer-credit">Financial decision framework based on CA Rachana Phadke Ranade&apos;s video <a href="https://www.youtube.com/watch?v=hPTrtp098vg" target="_blank" rel="noreferrer">&ldquo;BUY or RENT a House in 2021&rdquo;</a>.</p>
+          <div className="footer-meta"><span>Made by <strong>Ranjan Thangjam</strong></span><span>Plan with confidence <span className="footer-dot">●</span></span></div>
+        </footer>
       </div>
     </main>
   )
