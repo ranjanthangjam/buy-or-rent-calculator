@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Home, IndianRupee, RotateCcw, TrendingUp } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Home, IndianRupee, RotateCcw, TrendingUp } from 'lucide-react'
 
 type FieldConfig = {
   key: keyof Values
@@ -42,7 +42,8 @@ const defaults: Values = {
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const compactMoney = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
-const pct = (value: number) => `${Number(value.toFixed(2))}%`
+const parseRupees = (value: string) => Number(value.replace(/\D/g, '')) || 0
+const formatRupees = (value: number) => new Intl.NumberFormat('en-IN').format(value)
 const fv = (rate: number, periods: number, payment: number, presentValue = 0) => {
   if (Math.abs(rate) < 1e-10) return -(presentValue + payment * periods)
   const factor = (Math.pow(1 + rate, periods) - 1) / rate
@@ -55,19 +56,18 @@ const pmt = (rate: number, periods: number, principal: number) => {
   return principal * rate * growth / (growth - 1)
 }
 
+const primaryFields: FieldConfig[] = [
+  { key: 'horizon', label: 'Time horizon', min: 5, max: 30, step: 1, unit: 'years' },
+  { key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' },
+]
+
 const sections: { title: string; icon: typeof Home; fields: FieldConfig[] }[] = [
-  { title: 'Your timeline', icon: TrendingUp, fields: [
-    { key: 'horizon', label: 'Investment horizon', min: 5, max: 30, step: 1, unit: 'years' },
-    { key: 'tax', label: 'Tax bracket', min: 0, max: 35, step: 1, unit: '%' },
-  ] },
-  { title: 'If you rent', icon: ArrowDownRight, fields: [
-    { key: 'rent', label: 'Monthly rent', min: 5000, max: 200000, step: 1000, currency: true },
+  { title: 'Tax & renting', icon: TrendingUp, fields: [
+    { key: 'tax', label: 'Your tax bracket', min: 0, max: 35, step: 1, unit: '%' },
     { key: 'rentGrowth', label: 'Annual rent increment', min: 0, max: 15, step: 0.5, unit: '%' },
     { key: 'returnRate', label: 'Investment return', min: 0, max: 20, step: 0.25, unit: '%' },
   ] },
-  { title: 'If you buy', icon: Home, fields: [
-    { key: 'propertyCost', label: 'Cost of property', min: 1000000, max: 30000000, step: 100000, currency: true },
-    { key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' },
+  { title: 'Financing & ownership', icon: Home, fields: [
     { key: 'loanRate', label: 'Loan interest rate', min: 0, max: 15, step: 0.1, unit: '%' },
     { key: 'maintenance', label: 'Annual maintenance', min: 0, max: 3, step: 0.1, unit: '%', note: 'Grows at 5% per year' },
     { key: 'appreciation', label: 'Property appreciation', min: -5, max: 20, step: 0.25, unit: '%', note: 'Expected annual rate' },
@@ -98,7 +98,6 @@ function calculate(v: Values) {
 }
 
 function SliderField({ field, value, onChange }: { field: FieldConfig; value: number; onChange: (value: number) => void }) {
-  const shown = field.currency ? money.format(value) : `${value}${field.unit ?? ''}`
   return (
     <div className="field">
       <div className="field-heading">
@@ -134,37 +133,84 @@ function SliderField({ field, value, onChange }: { field: FieldConfig; value: nu
       />
       <div className="range-ends"><span>{field.currency ? compactMoney.format(field.min) : `${field.min}${field.unit ?? ''}`}</span><span>{field.currency ? compactMoney.format(field.max) : `${field.max}${field.unit ?? ''}`}</span></div>
       {field.note && <p className="field-note">{field.note}</p>}
-      <span className="sr-only">Current value: {shown}</span>
     </div>
   )
 }
 
-function Metric({ label, value, detail, emphasis = false }: { label: string; value: number; detail?: string; emphasis?: boolean }) {
-  return <div className={`metric${emphasis ? ' metric-emphasis' : ''}`}><div><span className="metric-label">{label}</span>{detail && <span className="metric-detail">{detail}</span>}</div><strong>{money.format(value)}</strong></div>
+function Metric({ label, value, detail }: { label: string; value: number; detail?: string }) {
+  return <div className="metric"><div><span className="metric-label">{label}</span>{detail && <span className="metric-detail">{detail}</span>}</div><strong>{money.format(value)}</strong></div>
 }
 
 export function DecisionCalculator() {
   const [values, setValues] = useState(defaults)
+  const [propertyPriceText, setPropertyPriceText] = useState('')
+  const [monthlyRentText, setMonthlyRentText] = useState('')
+  const [hasCompared, setHasCompared] = useState(false)
+  const resultsRef = useRef<HTMLDivElement>(null)
   const result = useMemo(() => calculate(values), [values])
   const buyWins = result.buyBenefit >= result.rentBenefit
   const gap = Math.abs(result.buyBenefit - result.rentBenefit)
+  const canCompare = parseRupees(propertyPriceText) > 0 && parseRupees(monthlyRentText) > 0
   const update = (key: keyof Values, value: number) => setValues((current) => ({ ...current, [key]: value }))
+
+  useEffect(() => {
+    if (hasCompared) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hasCompared])
+
+  const updateRupeeInput = (kind: 'propertyCost' | 'rent', raw: string) => {
+    const digits = raw.replace(/\D/g, '')
+    if (kind === 'propertyCost') setPropertyPriceText(digits)
+    else setMonthlyRentText(digits)
+    update(kind, Number(digits) || 0)
+  }
+
+  const loadSample = () => {
+    setPropertyPriceText(String(defaults.propertyCost))
+    setMonthlyRentText(String(defaults.rent))
+    setValues(defaults)
+  }
+
+  const compare = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canCompare) return
+    setValues((current) => ({ ...current, propertyCost: parseRupees(propertyPriceText), rent: parseRupees(monthlyRentText) }))
+    setHasCompared(true)
+  }
+
+  const reset = () => {
+    setValues(defaults)
+    setPropertyPriceText('')
+    setMonthlyRentText('')
+    setHasCompared(false)
+  }
 
   return (
     <main className="app-shell">
       <header className="topbar"><a className="brand" href="#top" aria-label="Homewise home"><span className="brand-mark"><Home size={19} strokeWidth={2.2} /></span><span>homewise<span className="brand-dot">.</span></span></a><span className="byline">A smarter way to find your home</span></header>
       <div className="page-content" id="top">
-        <section className={`verdict ${buyWins ? 'verdict-buy' : 'verdict-rent'}`} aria-live="polite">
-          <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {values.horizon}-YEAR OUTLOOK</span><h1>Looks like <span>{buyWins ? 'buying' : 'renting'}</span> comes out ahead.</h1><p>At the end of {values.horizon} years, you could be <strong>{money.format(gap)}</strong> better off by choosing to {buyWins ? 'buy' : 'rent'}.</p></div>
-          <div className="verdict-mark"><div className="verdict-icon">{buyWins ? <Home size={26} /> : <IndianRupee size={26} />}</div><span>VERDICT</span><strong>{buyWins ? 'BUY' : 'RENT'}</strong></div>
-          <div className="verdict-decoration" aria-hidden="true" />
-        </section>
-        <div className="section-intro"><div><span className="eyebrow green-eyebrow">THE BIG PICTURE</span><h2>Two paths. One clearer choice.</h2><p>Adjust the assumptions to see how your future wealth could change.</p></div><button className="reset-button" type="button" onClick={() => setValues(defaults)}><RotateCcw size={15} /> Reset assumptions</button></div>
-        <div className="dashboard-grid">
-          <section className="inputs-card" aria-labelledby="inputs-title">
-            <div className="card-heading"><div><span className="eyebrow green-eyebrow">YOUR ASSUMPTIONS</span><h2 id="inputs-title">Fine-tune the numbers</h2></div><span className="edit-chip">LIVE CALCULATOR</span></div>
-            {sections.map(({ title, icon: Icon, fields }) => <fieldset className="input-section" key={title}><legend><Icon size={16} /><span>{title}</span></legend><div className="fields-grid">{fields.map((field) => <SliderField key={field.key} field={field} value={values[field.key]} onChange={(next) => update(field.key, next)} />)}</div></fieldset>)}
+        <section className="entry-intro"><span className="eyebrow green-eyebrow">A CLEARER WAY TO DECIDE</span><h1>Start with <span>your numbers.</span></h1><p>Enter the basics first. You choose the assumptions, then compare what buying or renting could mean for your long-term wealth.</p></section>
+        <form className="entry-card" onSubmit={compare}>
+          <div className="entry-card-heading"><div><span className="eyebrow green-eyebrow">STEP 1</span><h2>Your Numbers</h2><p>Begin with the details you know.</p></div><button className="sample-link" type="button" onClick={loadSample}>Load sample scenario</button></div>
+          <div className="currency-fields">
+            <div className="primary-currency-field"><label htmlFor="property-price">Property price</label><div className="currency-entry"><span aria-hidden="true">₹</span><input id="property-price" type="text" inputMode="numeric" autoComplete="off" placeholder="52,00,000" value={propertyPriceText ? formatRupees(parseRupees(propertyPriceText)) : ''} onFocus={() => setPropertyPriceText(String(parseRupees(propertyPriceText)) || '')} onChange={(event) => updateRupeeInput('propertyCost', event.target.value)} onBlur={() => setPropertyPriceText((current) => current ? formatRupees(parseRupees(current)) : '')} aria-describedby="property-price-help" /></div><span className="input-help" id="property-price-help">Your purchase price in rupees</span></div>
+            <div className="primary-currency-field"><label htmlFor="monthly-rent">Current or expected monthly rent</label><div className="currency-entry"><span aria-hidden="true">₹</span><input id="monthly-rent" type="text" inputMode="numeric" autoComplete="off" placeholder="25,000" value={monthlyRentText ? formatRupees(parseRupees(monthlyRentText)) : ''} onFocus={() => setMonthlyRentText(String(parseRupees(monthlyRentText)) || '')} onChange={(event) => updateRupeeInput('rent', event.target.value)} onBlur={() => setMonthlyRentText((current) => current ? formatRupees(parseRupees(current)) : '')} aria-describedby="monthly-rent-help" /></div><span className="input-help" id="monthly-rent-help">The monthly cost of renting a similar home</span></div>
+          </div>
+          <div className="primary-sliders">{primaryFields.map((field) => <SliderField key={field.key} field={field} value={values[field.key]} onChange={(next) => update(field.key, next)} />)}</div>
+          <details className="assumptions-disclosure">
+            <summary><span className="summary-icon"><ChevronDown size={16} /></span><span className="summary-copy"><strong>Fine-tune financial assumptions</strong><small>Adjust tax, loan, rent, and growth estimates</small></span><span className="summary-state">Optional</span></summary>
+            <div className="assumptions-content">{sections.map(({ title, icon: Icon, fields }) => <fieldset className="input-section" key={title}><legend><Icon size={16} /><span>{title}</span></legend><div className="fields-grid">{fields.map((field) => <SliderField key={field.key} field={field} value={values[field.key]} onChange={(next) => update(field.key, next)} />)}</div></fieldset>)}</div>
+          </details>
+          <button className="compare-button" type="submit" disabled={!canCompare}>See Which Makes More Sense <ArrowUpRight size={17} /></button>
+          {!canCompare && <p className="cta-hint">Enter both the property price and monthly rent to compare.</p>}
+        </form>
+
+        {hasCompared && <div className="results-view" ref={resultsRef}>
+          <section className={`verdict ${buyWins ? 'verdict-buy' : 'verdict-rent'}`} aria-live="polite">
+            <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {values.horizon}-YEAR OUTLOOK</span><h2>Looks like <span>{buyWins ? 'buying' : 'renting'}</span> comes out ahead.</h2><p>At the end of {values.horizon} years, you could be <strong>{money.format(gap)}</strong> better off by choosing to {buyWins ? 'buy' : 'rent'}.</p></div>
+            <div className="verdict-mark"><div className="verdict-icon">{buyWins ? <Home size={26} /> : <IndianRupee size={26} />}</div><span>VERDICT</span><strong>{buyWins ? 'BUY' : 'RENT'}</strong></div>
+            <div className="verdict-decoration" aria-hidden="true" />
           </section>
+          <div className="section-intro"><div><span className="eyebrow green-eyebrow">THE BIG PICTURE</span><h2>Two paths. One clearer choice.</h2><p>Change any number above to update this comparison.</p></div><button className="reset-button" type="button" onClick={reset}><RotateCcw size={15} /> Start over</button></div>
           <section className="results-column" aria-label="Financial comparison">
             <div className="compare-cards">
               <article className={`result-card rent-card${!buyWins ? ' winner-card' : ''}`}>
@@ -185,7 +231,7 @@ export function DecisionCalculator() {
             <div className="insight-strip"><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} wealth difference</strong><span>Estimated net benefit after {values.horizon} years, using your assumptions.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
             <p className="disclaimer">Illustrative estimates only. Tax treatment, financing terms, and actual returns can vary. This calculator is for comparison and is not financial advice.</p>
           </section>
-        </div>
+        </div>}
         <footer className="footer"><span>Made by <strong>Ranjan Thangjam</strong></span><span>Plan with confidence <span className="footer-dot">●</span></span></footer>
       </div>
     </main>
