@@ -83,7 +83,7 @@
 .option-disclosure summary { min-height: 58px; }
 .option-assumptions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 15px; padding: 10px 0 6px; }
 .formula-breakdown { margin-top: 16px; overflow: hidden; border: 1px solid #e0eae4; border-radius: 12px; background: #fff; }
-.formula-breakdown > summary { min-height: 68px; display: flex; align-items: center; gap: 11px; padding: 0 16px; list-style: none; cursor: pointer; }
+.formula-breakdown > summary { min-height: 62px; display: flex; align-items: flex-start; gap: 11px; padding: 14px; list-style: none; cursor: pointer; }
 .formula-breakdown > summary::-webkit-details-marker { display: none; }
 .formula-breakdown[open] > summary { border-bottom: 1px solid #e9efeb; }
 .formula-breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -117,7 +117,7 @@
 .primary-sliders .number-wrap input { width: 38px; }
 .assumptions-disclosure { border: 1px dashed #CBD5E1; border-radius: 12px; padding: 0 14px; transition: border-color .2s ease, background .2s ease; }
 .assumptions-disclosure[open] { border-color: #E2E8F0; background: #F8FAFC; }
-.assumptions-disclosure summary { min-height: 62px; display: flex; align-items: center; gap: 11px; list-style: none; cursor: pointer; }
+.assumptions-disclosure summary { min-height: 62px; display: flex; align-items: flex-start; gap: 11px; padding-block: 14px; list-style: none; cursor: pointer; }
 .assumptions-disclosure summary::-webkit-details-marker { display: none; }
 .summary-icon { width: 30px; height: 30px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #EFF6FF; color: #2563EB; transition: transform .18s ease; }
 .renting-input-card .summary-icon { background: #F0FDFA; color: #0D9488; }
