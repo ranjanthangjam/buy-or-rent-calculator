@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Home, IndianRupee, RotateCcw, TrendingUp } from 'lucide-react'
+import { WealthTrajectoryChart } from '@/components/wealth-trajectory-chart'
 
 type FieldConfig = {
-  key: keyof Values
+  key: keyof Omit<Values, 'taxRegime'>
   label: string
   min: number
   max: number
@@ -14,9 +15,12 @@ type FieldConfig = {
   note?: string
 }
 
+type TaxRegime = 'old' | 'new'
+
 type Values = {
   horizon: number
   tax: number
+  taxRegime: TaxRegime
   rent: number
   rentGrowth: number
   returnRate: number
@@ -30,6 +34,7 @@ type Values = {
 const defaults: Values = {
   horizon: 20,
   tax: 30,
+  taxRegime: 'old',
   rent: 25000,
   rentGrowth: 7,
   returnRate: 10,
@@ -76,12 +81,13 @@ const rentingFields: FieldConfig[] = [
 
 function calculate(v: Values) {
   const months = v.horizon * 12
-  const effectiveRent = v.rent * (1 - v.tax / 100)
+  const effectiveTaxBenefit = v.taxRegime === 'old' ? v.tax : 0
+  const effectiveRent = v.rent * (1 - effectiveTaxBenefit / 100)
   const annualEffectiveRent = effectiveRent * 12
   const totalRent = fv(v.rentGrowth / 100, v.horizon, -annualEffectiveRent)
   const downpaymentAmount = v.propertyCost * v.downpayment / 100
   const loanAmount = v.propertyCost - downpaymentAmount
-  const effectiveLoanRate = v.loanRate / 100 * (1 - v.tax / 100)
+  const effectiveLoanRate = v.loanRate / 100 * (1 - effectiveTaxBenefit / 100)
   const grossEmi = pmt(v.loanRate / 1200, months, loanAmount)
   const effectiveEmi = pmt(effectiveLoanRate / 12, months, loanAmount)
   const netInterest = effectiveEmi * months - loanAmount
@@ -94,7 +100,33 @@ function calculate(v: Values) {
   const monthlyEmiSavings = effectiveEmi - effectiveRent
   const monthlySavingsFuture = fv(v.returnRate / 1200, months, -monthlyEmiSavings)
   const rentBenefit = downpaymentFuture + monthlySavingsFuture - totalRent
-  return { effectiveRent, annualEffectiveRent, totalRent, downpaymentAmount, loanAmount, effectiveLoanRate, grossEmi, effectiveEmi, netInterest, monthlyMaintenance, totalMaintenance, totalBuyCost, futurePropertyValue, buyBenefit, downpaymentFuture, monthlyEmiSavings, monthlySavingsFuture, rentBenefit }
+  return { effectiveTaxBenefit, effectiveRent, annualEffectiveRent, totalRent, downpaymentAmount, loanAmount, effectiveLoanRate, grossEmi, effectiveEmi, netInterest, monthlyMaintenance, totalMaintenance, totalBuyCost, futurePropertyValue, buyBenefit, downpaymentFuture, monthlyEmiSavings, monthlySavingsFuture, rentBenefit }
+}
+
+function calculateTrajectory(v: Values) {
+  const result = calculate(v)
+  const monthlyRate = result.effectiveLoanRate / 12
+
+  return Array.from({ length: v.horizon }, (_, index) => {
+    const year = index + 1
+    const months = year * 12
+    const growthFactor = Math.pow(1 + monthlyRate, months)
+    const remainingLoan = Math.abs(monthlyRate) < 1e-10
+      ? result.loanAmount - result.effectiveEmi * months
+      : result.loanAmount * growthFactor - result.effectiveEmi * ((growthFactor - 1) / monthlyRate)
+    const netInterestToDate = result.effectiveEmi * months - (result.loanAmount - remainingLoan)
+    const totalMaintenance = fv(0.05 / 12, months, -result.monthlyMaintenance)
+    const futurePropertyValue = v.propertyCost * Math.pow(1 + v.appreciation / 100, year)
+    const totalRent = fv(v.rentGrowth / 100, year, -result.annualEffectiveRent)
+    const downpaymentFuture = fv(v.returnRate / 1200, months, 0, -result.downpaymentAmount)
+    const monthlySavingsFuture = fv(v.returnRate / 1200, months, -result.monthlyEmiSavings)
+
+    return {
+      year,
+      buyBenefit: futurePropertyValue - v.propertyCost - netInterestToDate - totalMaintenance,
+      rentBenefit: downpaymentFuture + monthlySavingsFuture - totalRent,
+    }
+  })
 }
 
 function SliderField({ field, value, onChange, valueBadge }: { field: FieldConfig; value: number; onChange: (value: number) => void; valueBadge?: string }) {
@@ -155,12 +187,14 @@ export function DecisionCalculator() {
   const [comparedValues, setComparedValues] = useState<Values | null>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const liveResult = useMemo(() => calculate(values), [values])
-  const resultValues = comparedValues ?? values
+  const resultValues = comparedValues ? { ...comparedValues, taxRegime: values.taxRegime } : values
   const result = useMemo(() => calculate(resultValues), [resultValues])
+  const trajectory = useMemo(() => calculateTrajectory(resultValues), [resultValues])
   const buyWins = result.buyBenefit >= result.rentBenefit
   const gap = Math.abs(result.buyBenefit - result.rentBenefit)
   const canCompare = parseRupees(propertyPriceText) > 0 && parseRupees(monthlyRentText) > 0
-  const update = (key: keyof Values, value: number) => setValues((current) => ({ ...current, [key]: value }))
+  const update = (key: keyof Omit<Values, 'taxRegime'>, value: number) => setValues((current) => ({ ...current, [key]: value }))
+  const updateTaxRegime = (taxRegime: TaxRegime) => setValues((current) => ({ ...current, taxRegime }))
 
   useEffect(() => {
     if (comparedValues) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -213,6 +247,20 @@ export function DecisionCalculator() {
           <section className="baseline-card" aria-labelledby="baseline-title">
             <div className="baseline-heading"><div><span className="eyebrow green-eyebrow">STEP 1 · SHARED BASELINE</span><h2 id="baseline-title">Set your decision horizon</h2></div><button className="sample-link" type="button" onClick={loadSample}>Load sample scenario</button></div>
             <div className="baseline-fields">{baselineFields.map((field) => <SliderField key={field.key} field={field} value={values[field.key]} onChange={(next) => update(field.key, next)} />)}</div>
+            <fieldset className="tax-regime-control">
+              <legend>Tax regime</legend>
+              <div className="tax-regime-options" role="radiogroup" aria-label="Tax regime">
+                <label className="tax-regime-option">
+                  <input className="sr-only" type="radio" name="tax-regime" value="old" aria-label="Old Tax Regime (with deductions)" checked={values.taxRegime === 'old'} onChange={() => updateTaxRegime('old')} />
+                  <span>Old Tax Regime <small>with deductions</small></span>
+                </label>
+                <label className="tax-regime-option">
+                  <input className="sr-only" type="radio" name="tax-regime" value="new" aria-label="New Tax Regime (0% tax shield)" checked={values.taxRegime === 'new'} onChange={() => updateTaxRegime('new')} />
+                  <span>New Tax Regime <small>0% tax shield</small></span>
+                </label>
+              </div>
+              <p id="tax-regime-description">The selected tax shield applies to both rent and loan interest.</p>
+            </fieldset>
           </section>
           <div className="options-grid">
             <section className="option-input-card buying-input-card" aria-labelledby="buying-title">
@@ -267,13 +315,14 @@ export function DecisionCalculator() {
               </article>
             </div>
             <div className={`insight-strip ${buyWins ? 'insight-buy' : 'insight-rent'}`}><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} net wealth difference</strong><span>Estimated advantage for {buyWins ? 'Option A · Buying' : 'Option B · Renting'} after {resultValues.horizon} years.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
+            <WealthTrajectoryChart data={trajectory} horizon={resultValues.horizon} />
             <details className="formula-breakdown">
               <summary><span className="summary-icon"><ChevronDown size={16} /></span><span className="summary-copy"><strong>Side-by-side formula breakdown</strong><small>See how each option&apos;s net benefit is calculated</small></span></summary>
               <div className="formula-breakdown-grid">
                 <section className="formula-option" aria-labelledby="buy-formula-title"><h3 id="buy-formula-title">Option A · Buying</h3>
                   <FormulaLine label="Downpayment" formula={`${money.format(resultValues.propertyCost)} × ${percentage(resultValues.downpayment)}`} value={money.format(result.downpaymentAmount)} />
                   <FormulaLine label="Loan amount" formula="Property price − downpayment" value={money.format(result.loanAmount)} />
-                  <FormulaLine label="Effective loan rate" formula={`${percentage(resultValues.loanRate)} × (1 − ${percentage(resultValues.tax)})`} value={percentage(result.effectiveLoanRate * 100)} />
+                  <FormulaLine label="Effective loan rate" formula={`${percentage(resultValues.loanRate)} × (1 − ${percentage(result.effectiveTaxBenefit)})`} value={percentage(result.effectiveLoanRate * 100)} />
                   <FormulaLine label="Gross / effective monthly EMI" formula="PMT(monthly rate, years × 12, −loan)" value={`${money.format(result.grossEmi)} / ${money.format(result.effectiveEmi)}`} />
                   <FormulaLine label="Total net interest" formula="Effective EMI × months − loan amount" value={money.format(result.netInterest)} />
                   <FormulaLine label="Total maintenance" formula={`FV(5% / 12, ${resultValues.horizon} × 12, −initial monthly maintenance)`} value={money.format(result.totalMaintenance)} />
@@ -282,7 +331,7 @@ export function DecisionCalculator() {
                   <FormulaLine label="Net benefit · Buying" formula="Future property value − total buying cost" value={money.format(result.buyBenefit)} />
                 </section>
                 <section className="formula-option" aria-labelledby="rent-formula-title"><h3 id="rent-formula-title">Option B · Renting Instead</h3>
-                  <FormulaLine label="Effective monthly rent" formula={`${money.format(resultValues.rent)} × (1 − ${percentage(resultValues.tax)})`} value={money.format(result.effectiveRent)} />
+                  <FormulaLine label="Effective monthly rent" formula={`${money.format(resultValues.rent)} × (1 − ${percentage(result.effectiveTaxBenefit)})`} value={money.format(result.effectiveRent)} />
                   <FormulaLine label="Total rent paid" formula={`FV(${percentage(resultValues.rentGrowth)} / year, ${resultValues.horizon} years, −effective annual rent)`} value={money.format(result.totalRent)} />
                   <FormulaLine label="Downpayment invested" formula={`FV(${percentage(resultValues.returnRate)} / 12, ${resultValues.horizon} × 12, 0, −downpayment)`} value={money.format(result.downpaymentFuture)} />
                   <FormulaLine label="Monthly EMI savings" formula="Effective EMI − effective monthly rent" value={money.format(result.monthlyEmiSavings)} />
