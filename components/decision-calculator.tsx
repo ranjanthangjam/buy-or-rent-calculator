@@ -41,7 +41,8 @@ const defaults: Values = {
 }
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
-const compactMoney = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
+const compactMoneyFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
+const compactMoney = (value: number) => compactMoneyFormatter.format(value).replace(/(Cr|L|K)$/, ' $1')
 const percentage = (value: number) => `${Number(value.toFixed(2))}%`
 const parseRupees = (value: string) => Number(value.replace(/\D/g, '')) || 0
 const formatRupees = (value: number) => new Intl.NumberFormat('en-IN').format(value)
@@ -96,11 +97,12 @@ function calculate(v: Values) {
   return { effectiveRent, annualEffectiveRent, totalRent, downpaymentAmount, loanAmount, effectiveLoanRate, grossEmi, effectiveEmi, netInterest, monthlyMaintenance, totalMaintenance, totalBuyCost, futurePropertyValue, buyBenefit, downpaymentFuture, monthlyEmiSavings, monthlySavingsFuture, rentBenefit }
 }
 
-function SliderField({ field, value, onChange }: { field: FieldConfig; value: number; onChange: (value: number) => void }) {
+function SliderField({ field, value, onChange, valueBadge }: { field: FieldConfig; value: number; onChange: (value: number) => void; valueBadge?: string }) {
   return (
     <div className="field">
       <div className="field-heading">
         <label htmlFor={`${field.key}-number`}>{field.label}</label>
+        <div className="field-controls">{valueBadge && <span className="field-live-pill">{valueBadge}</span>}
         <div className="number-wrap">
           {field.currency && <span aria-hidden="true">₹</span>}
           <input
@@ -118,6 +120,7 @@ function SliderField({ field, value, onChange }: { field: FieldConfig; value: nu
           />
           {!field.currency && field.unit && <span>{field.unit}</span>}
         </div>
+        </div>
       </div>
       <input
         className="range"
@@ -130,7 +133,7 @@ function SliderField({ field, value, onChange }: { field: FieldConfig; value: nu
         aria-label={`${field.label} slider`}
         style={{ '--range-progress': `${((value - field.min) / (field.max - field.min)) * 100}%` } as React.CSSProperties}
       />
-      <div className="range-ends"><span>{field.currency ? compactMoney.format(field.min) : `${field.min}${field.unit ?? ''}`}</span><span>{field.currency ? compactMoney.format(field.max) : `${field.max}${field.unit ?? ''}`}</span></div>
+      <div className="range-ends"><span>{field.currency ? compactMoney(field.min) : `${field.min}${field.unit ?? ''}`}</span><span>{field.currency ? compactMoney(field.max) : `${field.max}${field.unit ?? ''}`}</span></div>
       {field.note && <p className="field-note">{field.note}</p>}
     </div>
   )
@@ -141,7 +144,7 @@ function FormulaLine({ label, formula, value }: { label: string; formula: string
 }
 
 function Metric({ label, value, detail }: { label: string; value: number; detail?: string }) {
-  return <div className="metric"><div><span className="metric-label">{label}</span>{detail && <span className="metric-detail">{detail}</span>}</div><strong>{money.format(value)}</strong></div>
+  return <div className="metric"><div><span className="metric-label">{label}</span>{detail && <span className="metric-detail">{detail}</span>}{Math.abs(value) >= 1_000_000 && <span className="metric-compact">≈ {compactMoney(value)}</span>}</div><strong>{money.format(value)}</strong></div>
 }
 
 export function DecisionCalculator() {
@@ -210,7 +213,7 @@ export function DecisionCalculator() {
               <div className="option-heading"><span className="option-index">OPTION A</span><h2 id="buying-title">Buying a Property</h2><p>Purchase a home and build equity over time.</p></div>
               <div className="option-primary-fields">
                 {inputCurrency('propertyCost', 'property-price', 'Property price', '52,00,000', 'Enter the purchase price in rupees.', propertyPriceText)}
-                <SliderField field={{ key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' }} value={values.downpayment} onChange={(next) => update('downpayment', next)} />
+                <SliderField field={{ key: 'downpayment', label: 'Downpayment', min: 5, max: 80, step: 1, unit: '%' }} value={values.downpayment} onChange={(next) => update('downpayment', next)} valueBadge={`${values.downpayment}% = ${compactMoney(result.downpaymentAmount)}`} />
               </div>
               <div className="loan-snapshot" aria-live="polite"><div><span>Downpayment amount</span><strong>{money.format(result.downpaymentAmount)}</strong></div><div><span>Loan amount</span><strong>{money.format(result.loanAmount)}</strong></div></div>
               <details className="assumptions-disclosure option-disclosure">
@@ -235,7 +238,7 @@ export function DecisionCalculator() {
 
         {hasCompared && <div className="results-view" ref={resultsRef}>
           <section className={`verdict ${buyWins ? 'verdict-buy' : 'verdict-rent'}`} aria-live="polite">
-            <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {values.horizon}-YEAR OUTLOOK</span><h2>{buyWins ? 'Option A: Buying' : 'Option B: Renting'} comes out ahead.</h2><p>After {values.horizon} years, you could be <strong>{money.format(gap)}</strong> better off choosing {buyWins ? 'to buy' : 'to rent'}.</p></div>
+            <div className="verdict-copy"><span className="eyebrow"><span className="live-dot" /> YOUR {values.horizon}-YEAR OUTLOOK</span><h2>{buyWins ? 'Option A: Buying' : 'Option B: Renting'} comes out ahead.</h2><p>After {values.horizon} years, your projected net wealth advantage is</p><strong className="verdict-gap">{money.format(gap)}</strong><span className="verdict-gap-compact">≈ {compactMoney(gap)} more by {buyWins ? 'buying' : 'renting'}</span></div>
             <div className="verdict-mark"><div className="verdict-icon">{buyWins ? <Home size={26} /> : <IndianRupee size={26} />}</div><span>VERDICT</span><strong>{buyWins ? 'BUY' : 'RENT'}</strong></div>
             <div className="verdict-decoration" aria-hidden="true" />
           </section>
@@ -245,19 +248,19 @@ export function DecisionCalculator() {
               <article className={`result-card rent-card${!buyWins ? ' winner-card' : ''}`}>
                 <div className="result-card-top"><div className="option-icon rent-icon"><TrendingUp size={18} /></div><span className="option-tag">OPTION B · RENT</span>{!buyWins && <span className="winner-label">AHEAD</span>}</div>
                 <h3>Renting Instead</h3><p className="result-description">Invest your downpayment and monthly EMI savings.</p>
-                <div className="net-value"><span>Net benefit</span><strong>{money.format(result.rentBenefit)}</strong></div>
+                <div className="net-value"><span>Net benefit</span><strong>{money.format(result.rentBenefit)}</strong><small>≈ {compactMoney(result.rentBenefit)}</small></div>
                 <div className="metric-list"><Metric label="Downpayment invested" value={result.downpaymentFuture} detail="Future value" /><Metric label="Monthly savings invested" value={result.monthlySavingsFuture} detail={result.monthlyEmiSavings < 0 ? 'Rent exceeds EMI' : 'Future value'} /><Metric label="Total rent paid" value={-result.totalRent} detail="After tax adjustment" /></div>
                 <div className="monthly-pill"><span>Effective monthly rent</span><strong>{money.format(result.effectiveRent)}</strong></div>
               </article>
               <article className={`result-card buy-card${buyWins ? ' winner-card' : ''}`}>
                 <div className="result-card-top"><div className="option-icon buy-icon"><Home size={18} /></div><span className="option-tag">OPTION A · BUY</span>{buyWins && <span className="winner-label">AHEAD</span>}</div>
                 <h3>Buying a Property</h3><p className="result-description">Build equity as your property appreciates.</p>
-                <div className="net-value"><span>Net benefit</span><strong>{money.format(result.buyBenefit)}</strong></div>
+                <div className="net-value"><span>Net benefit</span><strong>{money.format(result.buyBenefit)}</strong><small>≈ {compactMoney(result.buyBenefit)}</small></div>
                 <div className="metric-list"><Metric label="Future property value" value={result.futurePropertyValue} /><Metric label="Total cost of buying" value={-result.totalBuyCost} detail="Home + interest + upkeep" /><Metric label="Loan amount" value={result.loanAmount} detail={`${money.format(result.effectiveEmi)} effective monthly EMI`} /></div>
                 <div className="monthly-pill"><span>Monthly maintenance</span><strong>{money.format(result.monthlyMaintenance)}</strong></div>
               </article>
             </div>
-            <div className="insight-strip"><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} net wealth difference</strong><span>Estimated advantage for {buyWins ? 'Option A · Buying' : 'Option B · Renting'} after {values.horizon} years.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
+            <div className={`insight-strip ${buyWins ? 'insight-buy' : 'insight-rent'}`}><div className="insight-icon">{buyWins ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}</div><p><strong>{money.format(gap)} net wealth difference</strong><span>Estimated advantage for {buyWins ? 'Option A · Buying' : 'Option B · Renting'} after {values.horizon} years.</span></p><span className="insight-verdict">{buyWins ? 'BUY' : 'RENT'} WINS</span></div>
             <details className="formula-breakdown">
               <summary><span className="summary-icon"><ChevronDown size={16} /></span><span className="summary-copy"><strong>Side-by-side formula breakdown</strong><small>See how each option&apos;s net benefit is calculated</small></span></summary>
               <div className="formula-breakdown-grid">
