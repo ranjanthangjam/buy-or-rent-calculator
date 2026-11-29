@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Buy vs. Rent Calculator | Homewise',
+  title: 'Buy vs. Rent House Decision Maker',
   description: 'Compare the long-term wealth impact of buying a home versus renting and investing. Adjust Indian rupee assumptions to find your path.',
   generator: 'v0.app',
   icons: {

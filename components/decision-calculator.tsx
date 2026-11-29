@@ -188,7 +188,7 @@ export function DecisionCalculator() {
     <main className="app-shell">
       <header className="topbar"><a className="brand" href="#top" aria-label="Homewise home"><span className="brand-mark"><Home size={19} strokeWidth={2.2} /></span><span>homewise<span className="brand-dot">.</span></span></a><span className="byline">A smarter way to find your home</span></header>
       <div className="page-content" id="top">
-        <section className="entry-intro"><span className="eyebrow green-eyebrow">A CLEARER WAY TO DECIDE</span><h1>Start with <span>your numbers.</span></h1><p>Enter the basics first. You choose the assumptions, then compare what buying or renting could mean for your long-term wealth.</p></section>
+        <section className="entry-intro"><span className="eyebrow green-eyebrow">BUY VS. RENT HOUSE DECISION MAKER</span><h1>Start with <span>your numbers.</span></h1><p>Enter the basics first. You choose the assumptions, then compare what buying or renting could mean for your long-term wealth.</p></section>
         <form className="entry-card" onSubmit={compare}>
           <div className="entry-card-heading"><div><span className="eyebrow green-eyebrow">STEP 1</span><h2>Your Numbers</h2><p>Begin with the details you know.</p></div><button className="sample-link" type="button" onClick={loadSample}>Load sample scenario</button></div>
           <div className="currency-fields">
